@@ -42,8 +42,11 @@ img{max-width:100%;display:block}
 a{color:inherit}
 button{min-height:2.75rem;font:inherit;cursor:pointer}
 
-/* ---- background animation layer ---- */
-.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+/* ---- background animation layer ----
+   Pinned to the viewport top so it stays put while the page scrolls.
+   Never transform this container on scroll — only the blobs and
+   sparkles inside it move, otherwise a gap opens at the top. */
+.bg{position:fixed;top:0;left:0;width:100%;height:100vh;height:100dvh;z-index:0;overflow:hidden;pointer-events:none}
 .blob{position:absolute;border-radius:50%;filter:blur(50px);will-change:transform}
 .blob.b1{width:52vmax;height:52vmax;left:-16vmax;top:-18vmax;background:var(--blob1)}
 .blob.b2{width:44vmax;height:44vmax;right:-14vmax;top:8vmax;background:var(--blob2)}
@@ -376,9 +379,9 @@ footer .salon{margin-bottom:.4rem}
         ease:"sine.inOut", repeat:-1, yoyo:true, delay:Math.random()*3
       });
     });
-    /* Gentle parallax: background drifts slower than the page */
-    gsap.to(".bg",{yPercent:6,ease:"none",
-      scrollTrigger:{trigger:document.body,start:"top top",end:"bottom bottom",scrub:1.2}});
+    /* No scroll transform on .bg itself: it is position:fixed at the
+       viewport top and must stay there while scrolling. Only the blobs
+       and sparkles inside it drift/twinkle (above). */
 
     /* Hero entrance — one timeline */
     var tl=gsap.timeline({defaults:{duration:.85,ease:"power3.out"}});
