@@ -6,11 +6,11 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>Lumière Nails — Sample Nail Salon</title>
-<script>/* Mark pre-paint that JS will reveal the service rows on scroll, so they
-   start hidden instead of flashing visible first. Reduced-motion and
-   no-JS visitors never get the class and simply see the rows. */
+<script>/* Mark pre-paint that JS will reveal the feedback cards and service rows
+   on scroll, so they start hidden instead of flashing visible first.
+   Reduced-motion and no-JS visitors never get the class and simply see them. */
 if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
-  document.documentElement.classList.add("js-service-reveal");
+  document.documentElement.classList.add("js-scroll-reveal");
 }</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -94,9 +94,11 @@ figure{margin:0}
 .services-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(2rem,6vw,4rem);align-items:start}
 .menu{list-style:none;margin:0;padding:0}
 .menu li{display:flex;gap:1rem;align-items:baseline;padding:1.15rem .4rem;border-bottom:1px solid var(--line);border-radius:12px}
-/* Initial hidden state for the per-row scroll reveal; GSAP animates each row
-   to autoAlpha 1 / y 0 when it enters. Only applies when JS set the class. */
-html.js-service-reveal .menu li{opacity:0;visibility:hidden;transform:translateY(40px)}
+/* Initial hidden state for the per-item scroll reveal (feedback cards and
+   service rows); GSAP animates each item to autoAlpha 1 / y 0 when it
+   enters. Only applies when JS set the class. */
+html.js-scroll-reveal .reveal-card,
+html.js-scroll-reveal .menu li{opacity:0;visibility:hidden;transform:translateY(40px)}
 .menu h3{font-size:1.35rem}
 .menu p{margin:.25rem 0 0;color:var(--muted);font-size:.96rem;max-width:26rem}
 .menu .dots{flex:1;border-bottom:2px dotted var(--accent-2);transform:translateY(-.35rem);min-width:1.5rem}
@@ -293,7 +295,7 @@ footer .salon{margin-bottom:.4rem}
 
   if(!window.gsap || !window.ScrollTrigger){
     /* No GSAP: undo the pre-paint hiding so content stays fully visible */
-    document.documentElement.classList.remove("js-service-reveal");
+    document.documentElement.classList.remove("js-scroll-reveal");
     return;
   }
   gsap.registerPlugin(ScrollTrigger);
@@ -315,13 +317,13 @@ footer .salon{margin-bottom:.4rem}
     ok:"(prefers-reduced-motion: no-preference)"
   },function(ctx){
     if(ctx.conditions.reduce){
-      /* Reduced motion: service rows are simply visible, never hidden */
-      document.documentElement.classList.remove("js-service-reveal");
-      gsap.set(".service-item",{clearProps:"opacity,visibility,transform"});
+      /* Reduced motion: feedback cards and service rows are simply visible, never hidden */
+      document.documentElement.classList.remove("js-scroll-reveal");
+      gsap.set(".reveal-card, .service-item",{clearProps:"opacity,visibility,transform"});
       gsap.set(sparkles,{autoAlpha:.35}); /* still, gentle background */
       return;
     }
-    document.documentElement.classList.add("js-service-reveal");
+    document.documentElement.classList.add("js-scroll-reveal");
     /* Background: slow drifting polish-colour blobs + twinkling sparkles */
     document.querySelectorAll(".blob").forEach(function(blob,i){
       gsap.to(blob,{
@@ -352,15 +354,21 @@ footer .salon{margin-bottom:.4rem}
       gsap.from(el,{y:48,autoAlpha:0,duration:.9,ease:"power3.out",
         scrollTrigger:{trigger:el,start:"top 86%",once:true}});
     });
-    /* Feedback cards reveal as a staggered batch when they enter */
-    ScrollTrigger.batch(".reveal-card",{
-      start:"top 88%", once:true,
-      onEnter:function(batch){
-        gsap.from(batch,{y:52,autoAlpha:0,duration:.85,ease:"power3.out",stagger:.13,overwrite:true});
-      }
+    /* What clients say: each feedback card is hidden up front (gsap.set here,
+       plus the pre-paint html.js-scroll-reveal class so it never flashes
+       visible first) and gets its OWN ScrollTrigger, so it animates in
+       individually the moment that card itself scrolls into view. Cards
+       already in view on load animate immediately; cards below the fold
+       stay hidden until scrolled to (one by one when stacked on mobile). */
+    gsap.utils.toArray(".reveal-card").forEach(function(item){
+      gsap.set(item,{autoAlpha:0,y:40});
+      gsap.to(item,{
+        autoAlpha:1, y:0, duration:.85, ease:"power3.out",
+        scrollTrigger:{trigger:item,start:"top 88%",once:true}
+      });
     });
     /* Services & prices: each row is hidden up front (gsap.set here, plus the
-       pre-paint html.js-service-reveal class so it never flashes visible
+       pre-paint html.js-scroll-reveal class so it never flashes visible
        first) and gets its OWN ScrollTrigger, so it animates in individually
        the moment that row itself scrolls into view. Rows already in view on
        load animate immediately; rows below the fold stay hidden until
